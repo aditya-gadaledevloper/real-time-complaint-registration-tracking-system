@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Officer Dashboard</title>
+
+    <!-- Bootstrap CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        .card-title {
+            font-weight: 600;
+        }
+        .card-text strong {
+            color: #333;
+        }
+        .status-form {
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+<div class="container py-5">
+    <a href="{% url 'complaints_pdf' %}" class="btn btn-danger">
+    Download PDF Report
+</a>
+
+    <h1 class="mb-5 text-center text-primary">📋 Assigned Complaints</h1>
+
+    <div class="row">
+
+        {% for complaint in complaints %}
+
+        <div class="col-md-6 mb-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+
+                    <h5 class="card-title">{{ complaint.title }}</h5>
+
+                    <p class="card-text">
+                        <strong>Department:</strong> {{ complaint.department.name }}<br>
+
+                        <strong>Status:</strong>
+                        <span class="badge 
+                            {% if complaint.status == 'Pending' %}bg-warning text-dark
+                            {% elif complaint.status == 'In Progress' %}bg-primary
+                            {% elif complaint.status == 'Resolved' %}bg-success
+                            {% endif %}">
+                            {{ complaint.status }}
+                        </span><br>
+
+                        <strong>Officer Approval:</strong>
+                        {% if complaint.officer_approved %}
+                            <span class="badge bg-success">Approved</span>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        {% endif %}<br>
+
+                        <strong>Date of Event:</strong> {{ complaint.date_of_event }}<br>
+                        <strong>Description:</strong> {{ complaint.description }}<br>
+                        <strong>Flag:</strong> {{ complaint.flag }}<br>
+                        <strong>Submitted by:</strong> {{ complaint.citizen.email }}
+                    </p>
+
+                    <!-- Status Update -->
+                    {% if complaint.officer_approved %}
+                    <form method="POST" action="{% url 'update_complaint_status' complaint.id %}" class="status-form">
+                        {% csrf_token %}
+                        <div class="input-group">
+                            <select name="status" class="form-select">
+                                <option value="Pending" {% if complaint.status == "Pending" %}selected{% endif %}>Pending</option>
+                                <option value="In Progress" {% if complaint.status == "In Progress" %}selected{% endif %}>In Progress</option>
+                                <option value="Resolved" {% if complaint.status == "Resolved" %}selected{% endif %}>Resolved</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary">Update</button>
+                        </div>
+                    </form>
+                    {% else %}
+                        <div class="alert alert-info mt-2">
+                            Approve complaint before updating status.
+                        </div>
+                    {% endif %}
+
+                    <!-- Officer Approve Button -->
+                    {% if not complaint.officer_approved %}
+                    <form method="POST" action="{% url 'officer_approve_complaint' complaint.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success mt-3 w-100">
+                            Approve & Send to Dept Admin
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <!-- Media Preview -->
+{% if complaint.media_url %}
+<hr>
+<h6 class="text-muted">Media Preview</h6>
+
+{% with complaint.media_url|lower as file_url %}
+
+    <!-- IMAGE -->
+    {% if ".jpg" in file_url or ".jpeg" in file_url or ".png" in file_url or ".webp" in file_url %}
+        <img src="/media/{{ complaint.media_url }}"
+             class="img-fluid rounded shadow-sm mb-3">
+
+    <!-- VIDEO -->
+    {% elif ".mp4" in file_url or ".webm" in file_url or ".mov" in file_url or ".avi" in file_url %}
+        <video class="w-100 rounded shadow-sm mb-3" controls preload="metadata">
+            <source src="/media/{{ complaint.media_url }}">
+            Your browser does not support video playback.
+        </video>
+
+    <!-- AUDIO -->
+    {% elif ".mp3" in file_url or ".wav" in file_url or ".ogg" in file_url or ".m4a" in file_url %}
+        <audio class="w-100 mt-2" controls>
+            <source src="/media/{{ complaint.media_url }}">
+            Your browser does not support audio playback.
+        </audio>
+
+    {% else %}
+        <a href="/media/{{ complaint.media_url }}" target="_blank"
+           class="btn btn-outline-secondary btn-sm">
+            Download Attachment
+        </a>
+    {% endif %}
+
+{% endwith %}
+{% endif %}
+
+
+                </div>
+            </div>
+        </div>
+
+        {% empty %}
+
+        <div class="col-12">
+            <div class="alert alert-warning text-center">
+                No complaints assigned to you.
+            </div>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
